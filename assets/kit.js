@@ -118,9 +118,7 @@
         if (K.roll(d)) return (s.logo ? '<img class="logo" src="' + s.logo + '" alt="">' : '') + '<h2>' + (s.name ? esc(s.name) : '<span class="ph">Your business name</span>') + '</h2>' + (s.addr ? '<p>' + esc(s.addr).replace(/\n/g, '<br>') + '</p>' : '') + K.cityPin(s) +
           (s.gstin ? '<p>' + P.gstin + ': <b class="mono">' + esc(s.gstin) + '</b></p>' : '') + (s.phone ? '<p>' + P.ph + ': ' + esc(s.phone) + '</p>' : '') + (extra || '') + (title ? '<p class="dt">' + title + '</p>' : '') + (sub ? '<p class="copy">' + sub + '</p>' : '');
         return '<header class="sh-top"><div class="sh-from">' + (s.logo ? '<img class="logo" src="' + s.logo + '" alt="">' : '') +
-          '<div><h2>' + (s.name ? esc(s.name) : '<span class="ph">Your business name</span>') + '</h2>' + (s.addr ? '<p>' + esc(s.addr).replace(/\n/g, '<br>') + '</p>' : '<p class="ph">Address</p>') + K.cityPin(s) +
-          (s.state ? '<p>' + esc(NS.stateName(s.state)) + ' (' + s.state + ')</p>' : '') +
-          (s.gstin ? '<p>' + P.gstin + ': <b class="mono">' + esc(s.gstin) + '</b></p>' : '') + (s.phone ? '<p>' + P.ph + ': ' + esc(s.phone) + '</p>' : '') + (extra || '') +
+          '<div><h2>' + (s.name ? esc(s.name) : '<span class="ph">Your business name</span>') + '</h2>' + NS.idAddr(s, 'Address') + NS.idFields([['State', NS.stateTxt(s.state)], [P.gstin, NS.mono(s.gstin)], [P.ph, esc(s.phone)]]) + (extra || '') +
           '</div></div><div class="sh-title"><p class="dt">' + title + '</p>' + (sub ? '<p class="copy">' + sub + '</p>' : '') + '</div></header>';
       },
       meta: function (pairs) {
@@ -132,9 +130,7 @@
       },
       party: function (p, title, extra) {
         if (!p || !(p.name || p.addr)) return '<div class="pt"><h4>' + title + '</h4><p class="ph">Name and address</p></div>';
-        return '<div class="pt"><h4>' + title + '</h4><b>' + esc(p.name) + '</b>' + (p.addr ? '<p>' + esc(p.addr).replace(/\n/g, '<br>') + '</p>' : '') + K.cityPin(p) +
-          (p.state ? '<p>' + esc(NS.stateName(p.state)) + ' (' + p.state + ')</p>' : '') + (p.gstin ? '<p>' + P.gstin + ': <b class="mono">' + esc(p.gstin) + '</b></p>' : '') +
-          (p.phone ? '<p>' + P.ph + ': ' + esc(p.phone) + '</p>' : '') + (extra || '') + '</div>';
+        return '<div class="pt"><h4>' + title + '</h4><b>' + esc(p.name) + '</b>' + NS.idAddr(p) + NS.idFields([['State', NS.stateTxt(p.state)], [P.gstin, NS.mono(p.gstin)], [P.ph, esc(p.phone)]]) + (extra || '') + '</div>';
       },
       tot: function (rows) {
         if (K.roll()) return K.kv(rows.filter(Boolean), 'tot');
@@ -304,6 +300,7 @@
       var es = $('#ed-sums', root);
       if (es) es.innerHTML = S.edSums ? S.edSums(doc, o, K) : '<b>' + esc(t('sum.total', { v: NS.money(o.total || 0) })) + '</b>';
       if (S.drawn) S.drawn(doc, o, K);
+      NS.paginate(sheet, { head: (doc.seller.name || '') + ' · ' + S.name(doc) + ' ' + (doc.no || '') + ' (continued)' });
       if (NS.rpButtons) NS.rpButtons(/^th/.test(doc.paper || ''), function () { if ((sums().total || 0) > 0 || editingId) save().then(rprintDoc, function () {}); else rprintDoc(); });
       fit();
     }
@@ -487,7 +484,7 @@
     function browserPrint() {
       var old = document.title; document.title = fileName();
       showTab('preview', true); draw(true); fit();
-      setTimeout(function () { window.print(); document.title = old; draw(); }, 60);
+      NS.settled(sheet).then(function () { draw(true); fit(); setTimeout(function () { window.print(); document.title = old; draw(); }, 60); });
     }
     /* receipt printer (thermal, ESC/POS, NS.rpPrint in core.js): the thermal sheet on screen, all copies, each cut apart */
     function rprintDoc() { draw(true); var p = NS.rpPrint(sheet, browserPrint); draw(); return p; }
@@ -529,7 +526,7 @@
           set: function (id) { if (id) doc.vt = id; else delete doc.vt; suggestNumber(true).then(saveDraft); } }); }
       /* the App's Print designs screen draws this maker's paper from a document made up in the App (printdesign.js), nothing is saved */
       window.NSDocOut = { id: function () { return editingId; }, nodes: function () { return $$('.sh', sheet); }, paper: function () { return doc.paper; },
-        show: function (d) { doc = Object.assign(blank(), JSON.parse(JSON.stringify(d))); editingId = '(preview)'; draw(); return $$('.sh', sheet); }, title: function () { return doc.no || ''; } };
+        show: function (d) { doc = Object.assign(blank(), JSON.parse(JSON.stringify(d))); editingId = '(preview)'; draw(); return $$('.sh', sheet); }, settled: function () { return NS.settled(sheet); }, title: function () { return doc.no || ''; } };
       render();
       document.addEventListener('ns-lang', render);
       var typed = false;

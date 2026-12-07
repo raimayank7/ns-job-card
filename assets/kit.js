@@ -306,7 +306,7 @@
     }
     function drawQr(box, amount) {
       if (!window.qrcode || !doc.seller.upi) { box.hidden = true; return; }
-      var link = 'upi://pay?pa=' + encodeURIComponent(doc.seller.upi.trim()) + '&pn=' + encodeURIComponent((doc.seller.name || '').slice(0, 40)) + '&am=' + amount.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent((S.name(doc) + ' ' + doc.no).slice(0, 40));
+      var link = 'upi://pay?pa=' + encodeURIComponent(doc.seller.upi.trim()) + '&pn=' + encodeURIComponent((doc.seller.name || '').slice(0, 40)) + '&am=' + amount.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(String((doc.no ? doc.no + ' ' : '') + S.name(doc)).trim().slice(0, 40));   /* bill number first (bank import finds it) */
       try { var qr = qrcode(0, 'M'); qr.addData(link); qr.make(); box.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); box.setAttribute('data-link', link); } catch (e) { box.hidden = true; }
     }
     function fit() {
